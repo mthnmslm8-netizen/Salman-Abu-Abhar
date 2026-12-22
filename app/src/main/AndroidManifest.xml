@@ -12,7 +12,7 @@
         android:supportsRtl="true">
 
         <activity
-            android:name=".MainActivity"
+            android:name="com.salman.abuabhar.MainActivity"
             android:exported="true">
 
             <intent-filter>
@@ -23,7 +23,7 @@
         </activity>
 
         <service
-            android:name=".OverlayService"
+            android:name="com.salman.abuabhar.OverlayService"
             android:exported="false" />
 
     </application>
