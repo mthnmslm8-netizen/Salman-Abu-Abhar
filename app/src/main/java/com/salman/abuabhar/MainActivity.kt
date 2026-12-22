@@ -8,10 +8,23 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.widget.*
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.io.OutputStreamWriter
+import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
 
     private val cyan = Color.rgb(0, 210, 255)
+
+    private val supabaseUrl =
+        "https://bmlowdyremldedceqias.supabase.co"
+
+    private val publishableKey =
+        "sb_publishable_rbR8NqlU2RdlfFqq45W9IA_T9PpmdX5"
+
+    private val executor = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -71,29 +84,46 @@ class MainActivity : Activity() {
         }
 
         login.setOnClickListener {
-            if (code.text.toString().isBlank()) {
+            val enteredCode = code.text.toString().trim()
+
+            if (enteredCode.isBlank()) {
                 Toast.makeText(
                     this,
                     "PLEASE ENTER ACTIVATION CODE",
                     Toast.LENGTH_SHORT
                 ).show()
             } else {
-                Toast.makeText(
-                    this,
-                    "INVALID ACTIVATION CODE",
-                    Toast.LENGTH_SHORT
-                ).show()
+                login.isEnabled = false
+                login.text = "CHECKING..."
+
+                executor.execute {
+                    val result = checkActivationCode(enteredCode)
+
+                    runOnUiThread {
+                        login.isEnabled = true
+                        login.text = "LOGIN ⚡"
+
+                        if (result == true) {
+                            Toast.makeText(
+                                this,
+                                "LOGIN SUCCESS ⚡",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        } else {
+                            Toast.makeText(
+                                this,
+                                "INVALID OR USED CODE",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
+                }
             }
         }
 
         root.addView(title)
         root.addView(subtitle)
-
-        root.addView(
-            code,
-            LinearLayout.LayoutParams(-1, -2)
-        )
-
+        root.addView(code, LinearLayout.LayoutParams(-1, -2))
         root.addView(
             login,
             LinearLayout.LayoutParams(-1, 60).apply {
@@ -102,5 +132,56 @@ class MainActivity : Activity() {
         )
 
         setContentView(root)
+    }
+
+    private fun checkActivationCode(code: String): Boolean? {
+        var connection: HttpURLConnection? = null
+
+        return try {
+            val url = URL(
+                "$supabaseUrl/rest/v1/rpc/redeem_activation_code"
+            )
+
+            connection = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 15000
+                readTimeout = 15000
+                doOutput = true
+
+                setRequestProperty("apikey", publishableKey)
+                setRequestProperty(
+                    "Authorization",
+                    "Bearer $publishableKey"
+                )
+                setRequestProperty(
+                    "Content-Type",
+                    "application/json"
+                )
+            }
+
+            val body = JSONObject().put("p_code", code).toString()
+
+            OutputStreamWriter(connection.outputStream).use {
+                it.write(body)
+            }
+
+            if (connection.responseCode in 200..299) {
+                connection.inputStream.bufferedReader().use {
+                    it.readText().trim().toBoolean()
+                }
+            } else {
+                null
+            }
+
+        } catch (e: Exception) {
+            null
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    override fun onDestroy() {
+        executor.shutdown()
+        super.onDestroy()
     }
 }
