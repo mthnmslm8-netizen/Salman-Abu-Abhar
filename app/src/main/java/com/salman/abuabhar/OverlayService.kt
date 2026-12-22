@@ -16,6 +16,7 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 
 class OverlayService : Service() {
 
@@ -24,6 +25,7 @@ class OverlayService : Service() {
     private lateinit var params: WindowManager.LayoutParams
 
     private val cyan = Color.rgb(0, 210, 255)
+    private var isRunning = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -86,10 +88,19 @@ class OverlayService : Service() {
         }
 
         start.setOnClickListener {
-            status.text = "STATUS: READY"
+            isRunning = true
+            status.text = "STATUS: ACTIVE ⚡"
+            start.text = "ACTIVE ⚡"
+
+            Toast.makeText(
+                this,
+                "ASSISTANT ACTIVATED",
+                Toast.LENGTH_SHORT
+            ).show()
         }
 
         stop.setOnClickListener {
+            isRunning = false
             stopSelf()
         }
 
