@@ -7,8 +7,10 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
-import android.view.View
 import android.widget.*
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -162,13 +164,6 @@ class MainActivity : Activity() {
             setPadding(0, 10, 0, 30)
         }
 
-        val line = TextView(this).apply {
-            text = "━━━━━━━━━━━━━━━━━━━━"
-            textSize = 16f
-            setTextColor(cyan)
-            gravity = Gravity.CENTER
-        }
-
         val gameTitle = TextView(this).apply {
             text = "🎱  8 BALL POOL"
             textSize = 23f
@@ -198,15 +193,30 @@ class MainActivity : Activity() {
         }
 
         start.setOnClickListener {
-            status.text = "STATUS: ASSISTANT SETUP NEXT"
-            Toast.makeText(
-                this,
-                "OVERLAY FEATURE IS NEXT",
-                Toast.LENGTH_SHORT
-            ).show()
+            if (!Settings.canDrawOverlays(this)) {
+                val permissionIntent = Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:$packageName")
+                )
+                startActivity(permissionIntent)
+
+                Toast.makeText(
+                    this,
+                    "ALLOW DISPLAY OVER OTHER APPS",
+                    Toast.LENGTH_LONG
+                ).show()
+            } else {
+                startService(
+                    Intent(this, OverlayService::class.java)
+                )
+                status.text = "STATUS: PANEL STARTED"
+            }
         }
 
         stop.setOnClickListener {
+            stopService(
+                Intent(this, OverlayService::class.java)
+            )
             status.text = "STATUS: STOPPED"
         }
 
@@ -220,7 +230,6 @@ class MainActivity : Activity() {
 
         root.addView(title)
         root.addView(subtitle)
-        root.addView(line)
         root.addView(gameTitle)
         root.addView(info)
         root.addView(start)
@@ -258,7 +267,6 @@ class MainActivity : Activity() {
             )
 
             connection = url.openConnection() as HttpURLConnection
-
             connection.requestMethod = "POST"
             connection.connectTimeout = 15000
             connection.readTimeout = 15000
