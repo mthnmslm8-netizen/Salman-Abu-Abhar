@@ -1,3 +1,4 @@
+
 package com.salman.abuabhar
 
 import android.app.Activity
@@ -47,12 +48,14 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             textSize = 16f
             gravity = Gravity.CENTER
-            singleLine = true
+            isSingleLine = true
+
             background = GradientDrawable().apply {
                 setColor(Color.rgb(15, 20, 35))
                 setStroke(2, cyan)
                 cornerRadius = 18f
             }
+
             setPadding(15, 18, 15, 18)
         }
 
@@ -60,6 +63,7 @@ class MainActivity : Activity() {
             text = "LOGIN ⚡"
             textSize = 17f
             setTextColor(Color.BLACK)
+
             background = GradientDrawable().apply {
                 setColor(cyan)
                 cornerRadius = 18f
@@ -84,14 +88,18 @@ class MainActivity : Activity() {
 
         root.addView(title)
         root.addView(subtitle)
-        root.addView(code, LinearLayout.LayoutParams(
-            -1, -2
-        ))
-        root.addView(login, LinearLayout.LayoutParams(
-            -1, 60
-        ).apply {
-            topMargin = 25
-        })
+
+        root.addView(
+            code,
+            LinearLayout.LayoutParams(-1, -2)
+        )
+
+        root.addView(
+            login,
+            LinearLayout.LayoutParams(-1, 60).apply {
+                topMargin = 25
+            }
+        )
 
         setContentView(root)
     }
