@@ -13,6 +13,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.widget.*
 import org.json.JSONObject
+import org.opencv.android.OpenCVLoader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.io.OutputStreamWriter
@@ -32,6 +33,8 @@ class MainActivity : Activity() {
     private val publishableKey =
         "sb_publishable_rbR8NqlU2RdlfFqq45W9IA_T9PpmdX5"
 
+    private var openCvReady = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -40,6 +43,12 @@ class MainActivity : Activity() {
 
         projectionManager =
             getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+
+        openCvReady = try {
+            OpenCVLoader.initLocal()
+        } catch (e: Exception) {
+            false
+        }
 
         showLoginScreen()
     }
@@ -125,6 +134,7 @@ class MainActivity : Activity() {
         root.addView(title)
         root.addView(subtitle)
         root.addView(code, LinearLayout.LayoutParams(-1, -2))
+
         root.addView(
             login,
             LinearLayout.LayoutParams(-1, 60).apply {
@@ -181,15 +191,18 @@ class MainActivity : Activity() {
 
         val start = makeButton("START ASSISTANT ⚡")
         val stop = makeButton("STOP ASSISTANT")
-
         val capture = makeButton("START SCREEN CAPTURE ⚡")
         val stopCapture = makeButton("STOP SCREEN CAPTURE")
 
         val status = TextView(this).apply {
-            text = "STATUS: READY"
+            text = if (openCvReady) {
+                "OPENCV: READY"
+            } else {
+                "OPENCV: INITIALIZATION FAILED"
+            }
             textSize = 14f
             gravity = Gravity.CENTER
-            setTextColor(cyan)
+            setTextColor(if (openCvReady) cyan else Color.RED)
             setPadding(0, 30, 0, 20)
         }
 
@@ -221,6 +234,7 @@ class MainActivity : Activity() {
 
         capture.setOnClickListener {
             capture.isEnabled = false
+
             startActivityForResult(
                 projectionManager.createScreenCaptureIntent(),
                 1001
@@ -252,10 +266,12 @@ class MainActivity : Activity() {
             text = label
             textSize = 15f
             setTextColor(Color.BLACK)
+
             background = GradientDrawable().apply {
                 setColor(cyan)
                 cornerRadius = 18f
             }
+
             layoutParams = LinearLayout.LayoutParams(
                 -1, 60
             ).apply {
@@ -273,7 +289,8 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
 
         if (requestCode == 1001) {
-            val captureButton = findViewByText("START SCREEN CAPTURE ⚡")
+            val captureButton =
+                findViewByText("START SCREEN CAPTURE ⚡")
 
             if (resultCode == RESULT_OK && data != null) {
 
@@ -299,6 +316,8 @@ class MainActivity : Activity() {
                     ).show()
 
                 } catch (e: Exception) {
+                    captureButton?.isEnabled = true
+
                     Toast.makeText(
                         this,
                         "CAPTURE ERROR: ${e.message}",
@@ -308,6 +327,7 @@ class MainActivity : Activity() {
 
             } else {
                 captureButton?.isEnabled = true
+
                 Toast.makeText(
                     this,
                     "SCREEN CAPTURE DENIED",
@@ -322,12 +342,14 @@ class MainActivity : Activity() {
             if (view is Button && view.text.toString() == label) {
                 return view
             }
+
             if (view is android.view.ViewGroup) {
                 for (i in 0 until view.childCount) {
                     val result = search(view.getChildAt(i))
                     if (result != null) return result
                 }
             }
+
             return null
         }
 
