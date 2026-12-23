@@ -26,6 +26,11 @@
             android:name="com.salman.abuabhar.OverlayService"
             android:exported="false" />
 
+        <service
+            android:name="com.salman.abuabhar.CaptureService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
     </application>
 
 </manifest>
